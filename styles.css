@@ -18,7 +18,7 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--paper); overflow-x: hidden; }
+html { background: var(--paper); overflow-x: hidden; scroll-behavior: smooth; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
 
 body {
@@ -425,3 +425,5 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .label, .label:hover { transition: none; transform: none; }
 }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
