@@ -63,9 +63,12 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .map {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: -40px;
   width: min(1200px, 124%);
-  transform: translateX(-46%);
+  transform: translateX(-46%) rotate(7deg);
+  opacity: .95;
+  -webkit-mask-image: radial-gradient(ellipse 58% 56% at 46% 46%, #000 72%, transparent 100%);
+          mask-image: radial-gradient(ellipse 58% 56% at 46% 46%, #000 72%, transparent 100%);
   pointer-events: none;
   user-select: none;
 }
@@ -77,17 +80,14 @@ h1 {
 }
 .bio { font-size: 20px; margin: 0 0 20px; }
 .now {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0 0 24px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
   font-size: 15px;
-  background: var(--card);
+  color: var(--muted);
 }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.pin { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
 .links { list-style: none; padding: 0; margin: 0; display: flex; gap: 20px; font: 500 14px var(--mono); }
 
 /* sections */

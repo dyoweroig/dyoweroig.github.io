@@ -1,11 +1,12 @@
 const ORCID = "0000-0002-2710-0816";
+const THESIS_YEAR = "2025"; // ORCID entry has no date
 
 const TEXT = {
   en: {
     bio: "My research is mostly about the dentition: its morphology and how it wears down. What does it tell us about humans and other primates in the past? I also build open-source tools for this work, so anyone can repeat it. I'm a firm believer in open science.",
-    now: "Currently a postdoc at Jilin University (吉林大学), Changchun",
+    now: "Postdoc at Jilin University (吉林大学) · Changchun, China",
     toolsTitle: "Tools",
-    toolsNote: "Free and open source. Each one has its own repository and a DOI you can cite.",
+    toolsNote: 'Free and open source, and all of them are still in active development. If you find a bug, open an issue on GitHub or <a href="https://bsky.app/profile/epitie.bsky.social">get in touch</a>.',
     papersTitle: "Papers",
     papersNote: "Pulled straight from my ORCID, so this list keeps itself up to date.",
     thesis: "PhD thesis",
@@ -18,9 +19,9 @@ const TEXT = {
   },
   ca: {
     bio: "La meva recerca gira sobretot al voltant de la dentició: la seva morfologia i com es desgasta. Què ens explica dels humans i altres primats del passat? També creo eines de codi obert per fer aquesta feina, perquè qualsevol la pugui repetir. Crec en la ciència oberta.",
-    now: "Ara mateix, postdoc a la Universitat de Jilin (吉林大学), Changchun",
+    now: "Postdoc a la Universitat de Jilin (吉林大学) · Changchun, Xina",
     toolsTitle: "Eines",
-    toolsNote: "Gratuïtes i de codi obert. Cadascuna té el seu repositori i un DOI per citar-la.",
+    toolsNote: 'Gratuïtes, de codi obert i totes en desenvolupament continu. Si hi trobes algun bug, obre un issue a GitHub o <a href="https://bsky.app/profile/epitie.bsky.social">no dubtis a escriure\'m</a>.',
     papersTitle: "Publicacions",
     papersNote: "Surten directament del meu ORCID, així que la llista s'actualitza sola.",
     thesis: "Tesi doctoral",
@@ -160,7 +161,7 @@ function parseWorks(data) {
       return {
         title: s.title?.title?.value || "",
         journal: s["journal-title"]?.value || "",
-        year: s["publication-date"]?.year?.value || "",
+        year: s["publication-date"]?.year?.value || (s.type === "dissertation-thesis" ? THESIS_YEAR : ""),
         type: s.type,
         url: doi ? `https://doi.org/${doi}` : s.url?.value || "",
       };
@@ -210,6 +211,7 @@ function setLang(next) {
   document.documentElement.lang = lang;
   try { localStorage.setItem("lang", lang); } catch (_) {}
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = TEXT[lang][n.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = TEXT[lang][n.dataset.i18nHtml]; }); // own static strings only
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   renderTools();
   renderPubs();
