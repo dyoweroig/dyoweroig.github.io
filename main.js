@@ -151,6 +151,46 @@ function el(tag, attrs = {}, ...kids) {
   return n;
 }
 
+// Each letter sits a hair off, like a real typewriter strike.
+function inked(text) {
+  return [...text].map((ch, i) => {
+    const r = Math.sin((i + 1) * 12.9898 + text.length) * 43758.5453;
+    const f = r - Math.floor(r); // stable pseudo-random 0..1
+    const s = el("span", {}, ch);
+    s.style.transform = `translateY(${((f - 0.5) * 1.4).toFixed(2)}px)`;
+    s.style.opacity = (0.82 + f * 0.18).toFixed(2);
+    return s;
+  });
+}
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+function typewriterTitle(text, live) {
+  const typed = el("span", { class: "typed", "aria-hidden": "true" }, ...inked(text));
+  const h = el("h3", { "aria-label": text }, el("span", { class: "ghost", "aria-hidden": "true" }, text), typed);
+  if (!live) return h;
+  let timer = null;
+  const play = () => {
+    if (calm.matches || timer) return;
+    const letters = inked(text);
+    const caret = el("span", { class: "caret" });
+    typed.replaceChildren(caret);
+    let i = 0;
+    const strike = () => {
+      if (i < letters.length) {
+        caret.before(letters[i++]);
+        timer = setTimeout(strike, 45 + Math.random() * 70); // uneven, like a hand on the keys
+      } else {
+        timer = setTimeout(() => { caret.remove(); timer = null; }, 900);
+      }
+    };
+    strike();
+  };
+  // start from the card, not just the title
+  queueMicrotask(() => h.closest(".label")?.addEventListener("mouseenter", play));
+  return h;
+}
+
 function renderTools() {
   const t = TEXT[lang];
   const drawer = document.getElementById("drawer");
@@ -167,7 +207,7 @@ function renderTools() {
         el("span", { class: "hole", "aria-hidden": "true" }),
         tool.wip ? el("span", { class: "wip-stamp" }, t.wip) : null,
         el("div", { class: "cat" }, `CAT. Nº AE·${String(i + 1).padStart(3, "0")}`),
-        el("h3", {}, tool.name),
+        typewriterTitle(tool.name, !tool.wip),
         el("p", {}, tool.blurb[lang]),
         dl,
         tool.wip ? null : el("div", { class: "actions" },

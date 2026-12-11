@@ -143,8 +143,22 @@ h2 {
   color: var(--muted);
   margin-bottom: 8px;
 }
-.label h3 { font: 600 26px/1.15 var(--serif); margin: 0 0 8px; }
-.label p { margin: 0 0 16px; font-size: 15px; }
+.label { font-family: var(--type); }
+.label h3 { position: relative; font: 700 24px/1.2 var(--type); letter-spacing: -.01em; margin: 0 0 10px; }
+.label h3 .ghost { visibility: hidden; }
+.label h3 .typed { position: absolute; inset: 0; }
+.label h3 .typed span { display: inline-block; white-space: pre; }
+.label h3 .caret {
+  display: inline-block;
+  width: .55em;
+  height: .12em;
+  margin-left: 1px;
+  background: var(--accent);
+  vertical-align: baseline;
+  animation: blink .8s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+.label p { margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
 .label dl {
   display: grid;
   grid-template-columns: auto 1fr;
