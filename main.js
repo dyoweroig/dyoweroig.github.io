@@ -1,0 +1,224 @@
+const ORCID = "0000-0002-2710-0816";
+
+const TEXT = {
+  en: {
+    bio: "My research is mostly about the dentition: its morphology and how it wears down. What do they tell us about humans and other primates in the past? I also build open-source tools for this work, so anyone can repeat it. I'm a firm believer in open science.",
+    now: "Currently a postdoc at Jilin University (吉林大学), Changchun",
+    toolsTitle: "Tools",
+    toolsNote: "Free and open source. Each one has its own repository and a DOI you can cite.",
+    papersTitle: "Papers",
+    papersNote: "Pulled straight from my ORCID, so this list keeps itself up to date.",
+    thesis: "PhD thesis",
+    loading: "Loading…",
+    failed: "Couldn't reach ORCID right now. The full list is on my ORCID page.",
+    repo: "Repository",
+    cite: "Cite",
+    fields: { type: "Type", lang: "Language", runs: "Runs on", year: "Year" },
+    footer: "Made by hand, no trackers.",
+  },
+  ca: {
+    bio: "La meva recerca gira sobretot al voltant de la dentició: la seva morfologia i com es desgasta. Què ens explica dels humans i altres primats del passat? També creo eines de codi obert per fer aquesta feina, perquè qualsevol la pugui repetir. Crec en la ciència oberta.",
+    now: "Ara mateix, postdoc a la Universitat de Jilin (吉林大学), Changchun",
+    toolsTitle: "Eines",
+    toolsNote: "Gratuïtes i de codi obert. Cadascuna té el seu repositori i un DOI per citar-la.",
+    papersTitle: "Publicacions",
+    papersNote: "Surten directament del meu ORCID, així que la llista s'actualitza sola.",
+    thesis: "Tesi doctoral",
+    loading: "Carregant…",
+    failed: "Ara mateix no es pot connectar amb ORCID. La llista completa és a la meva pàgina d'ORCID.",
+    repo: "Repositori",
+    cite: "Citar",
+    fields: { type: "Tipus", lang: "Llenguatge", runs: "Funciona a", year: "Any" },
+    footer: "Fet a mà, sense rastrejadors.",
+  },
+};
+
+const TOOLS = [
+  {
+    name: "DAMOS",
+    repo: "DAMOS",
+    doi: "10.5281/zenodo.20490500",
+    tint: "var(--sage)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "Desktop suite", ca: "Suite d'escriptori" },
+    runs: { en: "Windows · Python 3.9+", ca: "Windows · Python 3.9+" },
+    blurb: {
+      en: "Desktop app for 3D tooth meshes. Orient them, trim them, place landmarks and measure surface topography without switching programs.",
+      ca: "App d'escriptori per a malles 3D de dents. Les orientes, les retalles, hi poses landmarks i en mesures la topografia sense canviar de programa.",
+    },
+  },
+  {
+    name: "WearMap",
+    repo: "WearMap",
+    doi: "10.5281/zenodo.20487522",
+    tint: "var(--blush)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "Desktop app", ca: "App d'escriptori" },
+    runs: { en: "Windows · Python 3.10+", ca: "Windows · Python 3.10+" },
+    blurb: {
+      en: "Measures and classifies wear marks on SEM and macroscopic dental images, with automatic Puech (1983) classification.",
+      ca: "Mesura i classifica les marques de desgast en imatges dentals de SEM i macroscòpiques, amb la classificació de Puech (1983) automàtica.",
+    },
+  },
+  {
+    name: "Bone Data Manager",
+    repo: "BoneDataManager",
+    doi: "10.5281/zenodo.23806069",
+    tint: "var(--butter)",
+    lang: "Dart",
+    year: "2026",
+    type: { en: "Desktop & mobile app", ca: "App d'escriptori i mòbil" },
+    runs: { en: "Windows · Android", ca: "Windows · Android" },
+    blurb: {
+      en: "Record bones and teeth one row at a time and get an Excel sheet out of it. Your team can sync through its own server if you want.",
+      ca: "Registres ossos i dents, una fila per element, i en surt un full d'Excel. Si vols, l'equip pot sincronitzar-se amb el seu propi servidor.",
+    },
+  },
+  {
+    name: "AutoPlaneCut",
+    repo: "AutoPlaneCut",
+    doi: "10.5281/zenodo.18937287",
+    tint: "var(--lilac)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "Batch script", ca: "Script per lots" },
+    runs: { en: "Python", ca: "Python" },
+    blurb: {
+      en: "Finds the occlusal plane and crops a whole folder of tooth meshes in one go.",
+      ca: "Troba el pla oclusal i retalla de cop totes les malles de dents d'una carpeta.",
+    },
+  },
+  {
+    name: "PolyTrim",
+    repo: "PolyTrim",
+    doi: "10.5281/zenodo.18802322",
+    tint: "var(--sky)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "3D Slicer module", ca: "Mòdul de 3D Slicer" },
+    runs: { en: "3D Slicer 5.x", ca: "3D Slicer 5.x" },
+    blurb: {
+      en: "A 3D Slicer module that brings every mesh in a folder down to the same polygon count.",
+      ca: "Mòdul de 3D Slicer que deixa totes les malles d'una carpeta amb el mateix nombre de polígons.",
+    },
+  },
+];
+
+let lang = "en";
+let pubs = null; // null = loading, [] = failed/empty
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "style") n.style.cssText = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+
+function renderTools() {
+  const t = TEXT[lang];
+  const drawer = document.getElementById("drawer");
+  drawer.replaceChildren(
+    ...TOOLS.map((tool, i) => {
+      const dl = el("dl");
+      for (const [key, val] of [
+        ["type", tool.type[lang]],
+        ["lang", tool.lang],
+        ["runs", tool.runs[lang]],
+        ["year", tool.year],
+      ]) dl.append(el("dt", {}, t.fields[key]), el("dd", {}, val));
+      return el("article", { class: "label", style: `--tint:${tool.tint}` },
+        el("span", { class: "hole", "aria-hidden": "true" }),
+        el("div", { class: "cat" }, `CAT. Nº AE·${String(i + 1).padStart(3, "0")}`),
+        el("h3", {}, tool.name),
+        el("p", {}, tool.blurb[lang]),
+        dl,
+        el("div", { class: "actions" },
+          el("a", { href: `https://github.com/dyoweroig/${tool.repo}` }, `${t.repo} →`),
+          el("a", { href: `https://doi.org/${tool.doi}` }, `${t.cite} →`),
+        ),
+      );
+    }),
+  );
+}
+
+// ORCID works -> papers only (software is already in "Tools")
+const KEEP = new Set(["journal-article", "dissertation-thesis", "book", "book-chapter", "conference-paper", "preprint", "review"]);
+
+function parseWorks(data) {
+  return (data.group || [])
+    .map((g) => g["work-summary"][0])
+    .filter((s) => KEEP.has(s.type))
+    .map((s) => {
+      const ids = s["external-ids"]?.["external-id"] || [];
+      const doi = ids.find((x) => x["external-id-type"] === "doi")?.["external-id-value"];
+      return {
+        title: s.title?.title?.value || "",
+        journal: s["journal-title"]?.value || "",
+        year: s["publication-date"]?.year?.value || "",
+        type: s.type,
+        url: doi ? `https://doi.org/${doi}` : s.url?.value || "",
+      };
+    })
+    .sort((a, b) => (b.year || "0").localeCompare(a.year || "0"));
+}
+
+async function loadPubs() {
+  const sources = [
+    [`https://pub.orcid.org/v3.0/${ORCID}/works`, { headers: { Accept: "application/json" } }],
+    ["data/orcid-works.json", {}], // snapshot, used if ORCID is down
+  ];
+  for (const [url, opts] of sources) {
+    try {
+      const r = await fetch(url, opts);
+      if (!r.ok) continue;
+      pubs = parseWorks(await r.json());
+      if (pubs.length) break;
+    } catch (_) { /* try next */ }
+  }
+  if (!pubs) pubs = [];
+  renderPubs();
+}
+
+function renderPubs() {
+  const t = TEXT[lang];
+  const list = document.getElementById("pubs");
+  if (pubs === null) return list.replaceChildren(el("li", {}, el("span", { class: "empty" }, t.loading)));
+  if (!pubs.length) {
+    return list.replaceChildren(el("li", {}, el("span", { class: "empty" },
+      t.failed + " ", el("a", { href: `https://orcid.org/${ORCID}` }, "ORCID →"))));
+  }
+  list.replaceChildren(
+    ...pubs.map((p) => {
+      const title = p.url ? el("a", { href: p.url }, p.title) : p.title;
+      const venue = p.type === "dissertation-thesis" ? t.thesis : p.journal;
+      return el("li", {},
+        el("span", { class: "yr" }, p.year || "—"),
+        el("div", {}, el("div", { class: "t" }, title), venue ? el("div", { class: "j" }, venue) : null),
+      );
+    }),
+  );
+}
+
+function setLang(next) {
+  lang = TEXT[next] ? next : "en";
+  document.documentElement.lang = lang;
+  try { localStorage.setItem("lang", lang); } catch (_) {}
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = TEXT[lang][n.dataset.i18n]; });
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  renderTools();
+  renderPubs();
+}
+
+document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.getElementById("year").textContent = new Date().getFullYear();
+
+let saved = null;
+try { saved = localStorage.getItem("lang"); } catch (_) {}
+setLang(saved || "en");
+loadPubs();

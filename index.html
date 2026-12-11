@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Albert Epitíe Dyowe Roig</title>
+  <meta name="description" content="Biological anthropologist. Dental wear, morphology and open-source tools for dental analysis.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <nav class="top">
+      <span class="mark">AEDR</span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="ca" aria-pressed="false">CA</button>
+      </div>
+    </nav>
+
+    <header class="intro">
+      <img class="map" src="map.svg" alt="" aria-hidden="true">
+      <h1>Albert Epitíe<br>Dyowe Roig</h1>
+      <p class="bio" data-i18n="bio"></p>
+      <p class="now"><span class="dot" aria-hidden="true"></span><span data-i18n="now"></span></p>
+      <ul class="links">
+        <li><a href="https://github.com/dyoweroig">GitHub</a></li>
+        <li><a href="https://orcid.org/0000-0002-2710-0816">ORCID</a></li>
+        <li><a href="https://bsky.app/profile/epitie.bsky.social">Bluesky</a></li>
+        <li><a href="https://www.instagram.com/albertepitie/">Instagram</a></li>
+      </ul>
+    </header>
+
+    <section id="tools">
+      <h2 data-i18n="toolsTitle"></h2>
+      <p class="section-note" data-i18n="toolsNote"></p>
+      <div class="drawer" id="drawer"></div>
+    </section>
+
+    <section id="papers">
+      <h2 data-i18n="papersTitle"></h2>
+      <p class="section-note" data-i18n="papersNote"></p>
+      <ol class="pubs" id="pubs"></ol>
+    </section>
+
+    <footer>
+      <span>© <span id="year"></span> Albert Epitíe Dyowe Roig</span>
+      <span data-i18n="footer"></span>
+    </footer>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
