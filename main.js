@@ -1,6 +1,7 @@
 const ORCID = "0000-0002-2710-0816";
 const THESIS_YEAR = "2025"; // ORCID entry has no date
 const THESIS_URL = "https://www.tdx.cat/handle/10803/694636"; // nor a link
+const THESIS_SCHOOL = "Universitat de Barcelona";
 // Web3Forms access key: forwards messages to my inbox without putting the address in the page
 const FORM_KEY = "PASTE-WEB3FORMS-KEY-HERE";
 
@@ -16,7 +17,13 @@ const TEXT = {
     loading: "Loading…",
     failed: "Couldn't reach ORCID right now. The full list is on my ORCID page.",
     repo: "Repository",
-    cite: "Cite",
+    zenodo: "Zenodo",
+    howCite: "How to cite",
+    copy: "Copy",
+    copied: "Copied",
+    close: "Close",
+    citeLoading: "Formatting…",
+    citeFail: "Couldn't load this format right now. The DOI link has everything:",
     wip: "In progress",
     fields: { type: "Type", lang: "Language", runs: "Runs on", year: "Year" },
     footer: "Made by hand, no trackers.",
@@ -38,7 +45,13 @@ const TEXT = {
     loading: "Carregant…",
     failed: "Ara mateix no es pot connectar amb ORCID. La llista completa és a la meva pàgina d'ORCID.",
     repo: "Repositori",
-    cite: "Citar",
+    zenodo: "Zenodo",
+    howCite: "Com citar-ho",
+    copy: "Copia",
+    copied: "Copiat",
+    close: "Tanca",
+    citeLoading: "Preparant la cita…",
+    citeFail: "Ara mateix no es pot carregar aquest format. Al DOI hi ha totes les dades:",
     wip: "En curs",
     fields: { type: "Tipus", lang: "Llenguatge", runs: "Funciona a", year: "Any" },
     footer: "Fet a mà, sense rastrejadors.",
@@ -212,7 +225,8 @@ function renderTools() {
         dl,
         tool.wip ? null : el("div", { class: "actions" },
           el("a", { href: `https://github.com/dyoweroig/${tool.repo}` }, `${t.repo} →`),
-          el("a", { href: `https://doi.org/${tool.doi}` }, `${t.cite} →`),
+          el("a", { href: `https://doi.org/${tool.doi}` }, `${t.zenodo} →`),
+          citeButton({ doi: tool.doi, title: tool.name }),
         ),
       );
     }),
@@ -230,6 +244,7 @@ function parseWorks(data) {
       const ids = s["external-ids"]?.["external-id"] || [];
       const doi = ids.find((x) => x["external-id-type"] === "doi")?.["external-id-value"];
       return {
+        doi: doi || "",
         title: s.title?.title?.value || "",
         journal: s["journal-title"]?.value || "",
         year: s["publication-date"]?.year?.value || (s.type === "dissertation-thesis" ? THESIS_YEAR : ""),
@@ -271,7 +286,11 @@ function renderPubs() {
       const venue = p.type === "dissertation-thesis" ? t.thesis : p.journal;
       return el("li", {},
         el("span", { class: "yr" }, p.year || "—"),
-        el("div", {}, el("div", { class: "t" }, title), venue ? el("div", { class: "j" }, venue) : null),
+        el("div", {},
+          el("div", { class: "t" }, title),
+          venue ? el("div", { class: "j" }, venue) : null,
+          citeButton(p.doi ? { doi: p.doi, title: p.title } : p.type === "dissertation-thesis" ? { thesis: true, title: p.title } : null),
+        ),
       );
     }),
   );
@@ -335,3 +354,91 @@ form.addEventListener("submit", async (e) => {
     btn.textContent = t.send;
   }
 });
+
+// ---------- how to cite ----------
+const STYLES = [
+  ["APA", "apa"],
+  ["MLA", "modern-language-association"],
+  ["Chicago", "chicago-author-date"],
+  ["Harvard", "harvard-cite-them-right"],
+  ["BibTeX", "bibtex"],
+];
+const citeCache = new Map();
+
+function thesisCitation(style, title) {
+  const y = THESIS_YEAR, sc = THESIS_SCHOOL, u = THESIS_URL;
+  return {
+    apa: `Dyowe Roig, A. E. (${y}). ${title} [Doctoral dissertation, ${sc}]. TDX. ${u}`,
+    "modern-language-association": `Dyowe Roig, Albert Epitíe. ${title}. ${y}. ${sc}, PhD dissertation. TDX, ${u.replace("https://", "")}.`,
+    "chicago-author-date": `Dyowe Roig, Albert Epitíe. ${y}. “${title}.” PhD diss., ${sc}. ${u}.`,
+    "harvard-cite-them-right": `Dyowe Roig, A.E. (${y}) ${title}. PhD thesis. ${sc}. Available at: ${u}.`,
+    bibtex: `@phdthesis{DyoweRoig${y},\n  title  = {${title}},\n  author = {Dyowe Roig, Albert Epitíe},\n  school = {${sc}},\n  year   = {${y}},\n  url    = {${u}}\n}`,
+  }[style];
+}
+
+async function getCitation(work, style) {
+  if (work.thesis) return thesisCitation(style, work.title);
+  const key = `${work.doi}|${style}`;
+  if (citeCache.has(key)) return citeCache.get(key);
+  const url = style === "bibtex"
+    ? `https://doi.org/${work.doi}`
+    : `https://citation.doi.org/format?doi=${encodeURIComponent(work.doi)}&style=${style}&lang=en-US`;
+  const r = await fetch(url, style === "bibtex" ? { headers: { Accept: "application/x-bibtex" } } : {});
+  if (!r.ok) throw new Error(r.status);
+  let text = (await r.text()).trim();
+  if (style === "bibtex") text = text.replace(/,\s*(?=\w+\s*=)/g, ",\n  ").replace(/\s*}\s*$/, "\n}");
+  citeCache.set(key, text);
+  return text;
+}
+
+function citeButton(work) {
+  if (!work) return null;
+  const b = el("button", { type: "button", class: "cite-btn" }, `${TEXT[lang].howCite} →`);
+  b.addEventListener("click", () => openCite(work));
+  return b;
+}
+
+const dlg = document.getElementById("cite");
+let current = null;
+let currentStyle = "apa";
+
+function openCite(work) {
+  current = work;
+  renderCite();
+  dlg.showModal();
+}
+
+async function renderCite() {
+  const t = TEXT[lang];
+  const tabs = el("div", { class: "cite-tabs", role: "tablist" },
+    ...STYLES.map(([label, id]) => {
+      const b = el("button", { type: "button", role: "tab", "aria-selected": String(id === currentStyle) }, label);
+      b.addEventListener("click", () => { currentStyle = id; renderCite(); });
+      return b;
+    }));
+  const out = el("pre", { class: "cite-out", tabindex: "0" }, t.citeLoading);
+  const copy = el("button", { type: "button", class: "cite-copy" }, t.copy);
+  const close = el("button", { type: "button", class: "cite-close", "aria-label": t.close }, "×");
+  close.addEventListener("click", () => dlg.close());
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(out.textContent); copy.textContent = t.copied; }
+    catch (_) { getSelection().selectAllChildren(out); }
+    setTimeout(() => { copy.textContent = t.copy; }, 1500);
+  });
+  dlg.replaceChildren(
+    close,
+    el("p", { class: "cite-kicker" }, t.howCite),
+    el("h3", { class: "cite-title" }, current.title),
+    tabs, out,
+    el("div", { class: "cite-foot" }, copy),
+  );
+  const asked = `${current.doi || "thesis"}|${currentStyle}`;
+  try {
+    const text = await getCitation(current, currentStyle);
+    if (asked === `${current.doi || "thesis"}|${currentStyle}`) out.textContent = text;
+  } catch (_) {
+    out.replaceChildren(t.citeFail + " ", el("a", { href: `https://doi.org/${current.doi}` }, `doi.org/${current.doi}`));
+  }
+}
+
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click outside the card
