@@ -17,6 +17,7 @@ const TEXT = {
     failed: "Couldn't reach ORCID right now. The full list is on my ORCID page.",
     repo: "Repository",
     cite: "Cite",
+    wip: "In progress",
     fields: { type: "Type", lang: "Language", runs: "Runs on", year: "Year" },
     footer: "Made by hand, no trackers.",
     contactTitle: "Write to me",
@@ -38,6 +39,7 @@ const TEXT = {
     failed: "Ara mateix no es pot connectar amb ORCID. La llista completa és a la meva pàgina d'ORCID.",
     repo: "Repositori",
     cite: "Citar",
+    wip: "En curs",
     fields: { type: "Tipus", lang: "Llenguatge", runs: "Funciona a", year: "Any" },
     footer: "Fet a mà, sense rastrejadors.",
     contactTitle: "Escriu-me",
@@ -120,6 +122,19 @@ const TOOLS = [
       ca: "Mòdul de 3D Slicer que deixa totes les malles d'una carpeta amb el mateix nombre de polígons.",
     },
   },
+  {
+    name: "ASUDAS Recorder",
+    wip: true,
+    tint: "var(--line)",
+    lang: "Python",
+    year: "2027",
+    type: { en: "Desktop app", ca: "App d'escriptori" },
+    runs: { en: "Windows", ca: "Windows" },
+    blurb: {
+      en: "Score ASUDAS dental traits tooth by tooth, with the reference plaques at hand.",
+      ca: "Puntua els trets dentals ASUDAS dent per dent, amb les plaques de referència a mà.",
+    },
+  },
 ];
 
 let lang = "en";
@@ -148,13 +163,14 @@ function renderTools() {
         ["runs", tool.runs[lang]],
         ["year", tool.year],
       ]) dl.append(el("dt", {}, t.fields[key]), el("dd", {}, val));
-      return el("article", { class: "label", style: `--tint:${tool.tint}` },
+      return el("article", { class: tool.wip ? "label wip" : "label", style: `--tint:${tool.tint}` },
         el("span", { class: "hole", "aria-hidden": "true" }),
+        tool.wip ? el("span", { class: "wip-stamp" }, t.wip) : null,
         el("div", { class: "cat" }, `CAT. Nº AE·${String(i + 1).padStart(3, "0")}`),
         el("h3", {}, tool.name),
         el("p", {}, tool.blurb[lang]),
         dl,
-        el("div", { class: "actions" },
+        tool.wip ? null : el("div", { class: "actions" },
           el("a", { href: `https://github.com/dyoweroig/${tool.repo}` }, `${t.repo} →`),
           el("a", { href: `https://doi.org/${tool.doi}` }, `${t.cite} →`),
         ),
