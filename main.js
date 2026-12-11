@@ -2,7 +2,7 @@ const ORCID = "0000-0002-2710-0816";
 
 const TEXT = {
   en: {
-    bio: "My research is mostly about the dentition: its morphology and how it wears down. What do they tell us about humans and other primates in the past? I also build open-source tools for this work, so anyone can repeat it. I'm a firm believer in open science.",
+    bio: "My research is mostly about the dentition: its morphology and how it wears down. What does it tell us about humans and other primates in the past? I also build open-source tools for this work, so anyone can repeat it. I'm a firm believer in open science.",
     now: "Currently a postdoc at Jilin University (吉林大学), Changchun",
     toolsTitle: "Tools",
     toolsNote: "Free and open source. Each one has its own repository and a DOI you can cite.",
