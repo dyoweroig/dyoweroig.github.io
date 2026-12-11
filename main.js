@@ -3,7 +3,7 @@ const THESIS_YEAR = "2025"; // ORCID entry has no date
 const THESIS_URL = "https://www.tdx.cat/handle/10803/694636"; // nor a link
 const THESIS_SCHOOL = "Universitat Autònoma de Barcelona";
 // Web3Forms access key: forwards messages to my inbox without putting the address in the page
-const FORM_KEY = "PASTE-WEB3FORMS-KEY-HERE";
+const FORM_KEY = "5ed3c825-fcf5-4d3d-a3f7-8f273c7f1b82";
 
 const TEXT = {
   en: {
