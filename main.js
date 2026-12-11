@@ -270,6 +270,7 @@ async function loadPubs() {
   }
   if (!pubs) pubs = [];
   renderPubs();
+  if (location.hash) goTo(location.hash, false);
 }
 
 function renderPubs() {
@@ -442,3 +443,26 @@ async function renderCite() {
 }
 
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click outside the card
+
+// In-page links (e.g. "get in touch" -> #contact). Content is rendered by JS,
+// so we scroll ourselves instead of relying on the browser's anchor jump.
+function goTo(hash, smooth) {
+  const target = hash && document.getElementById(hash.slice(1));
+  if (!target || target.hidden) return false;
+  const y = target.getBoundingClientRect().top + scrollY - 16;
+  const glide = smooth && !calm.matches;
+  scrollTo({ top: y, behavior: glide ? "smooth" : "auto" });
+  // fallback: if the smooth scroll didn't get there, just jump
+  if (glide) setTimeout(() => { if (Math.abs(scrollY - y) > 40) scrollTo({ top: y, behavior: "auto" }); }, 1100);
+  return true;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+  if (goTo(a.getAttribute("href"), true)) {
+    e.preventDefault();
+    history.pushState(null, "", a.getAttribute("href"));
+  }
+});
+// arriving with #contact in the URL: jump once everything has been laid out
+addEventListener("load", () => goTo(location.hash, false));
