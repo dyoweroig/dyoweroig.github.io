@@ -8,7 +8,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=Courier+Prime&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,6 +30,7 @@
       <ul class="links">
         <li><a href="https://github.com/dyoweroig">GitHub</a></li>
         <li><a href="https://orcid.org/0000-0002-2710-0816">ORCID</a></li>
+        <li><a href="https://scholar.google.com/citations?user=m3s7QRIAAAAJ">Scholar</a></li>
         <li><a href="https://bsky.app/profile/epitie.bsky.social">Bluesky</a></li>
         <li><a href="https://www.instagram.com/albertepitie/">Instagram</a></li>
       </ul>
@@ -45,6 +46,29 @@
       <h2 data-i18n="papersTitle"></h2>
       <p class="section-note" data-i18n="papersNote"></p>
       <ol class="pubs" id="pubs"></ol>
+    </section>
+
+    <section id="contact">
+      <h2 data-i18n="contactTitle"></h2>
+      <p class="section-note" data-i18n="contactNote"></p>
+      <form class="letter" id="letter">
+        <div class="stamp" aria-hidden="true">
+          <div class="stamp-in"><span>长春</span><small>CHANGCHUN</small></div>
+        </div>
+        <svg class="postmark" viewBox="0 0 120 60" aria-hidden="true">
+          <circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="17"/>
+          <path d="M58 18c8-5 16 5 24 0s16 5 24 0M58 30c8-5 16 5 24 0s16 5 24 0M58 42c8-5 16 5 24 0s16 5 24 0"/>
+        </svg>
+        <div class="row"><span class="k" data-i18n="to"></span><span class="v">Albert Epitíe Dyowe Roig</span></div>
+        <label class="row"><span class="k" data-i18n="from"></span><input name="email" type="email" required autocomplete="email" data-i18n-ph="fromPh"></label>
+        <label class="row"><span class="k" data-i18n="subject"></span><input name="subject" type="text" maxlength="140" data-i18n-ph="subjectPh"></label>
+        <textarea name="message" required rows="8" data-i18n-ph="bodyPh" aria-label="Message"></textarea>
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+        <div class="send">
+          <p id="letter-status" role="status"></p>
+          <button type="submit" data-i18n="send"></button>
+        </div>
+      </form>
     </section>
 
     <footer>

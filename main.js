@@ -1,5 +1,8 @@
 const ORCID = "0000-0002-2710-0816";
 const THESIS_YEAR = "2025"; // ORCID entry has no date
+const THESIS_URL = "https://www.tdx.cat/handle/10803/694636"; // nor a link
+// Web3Forms access key: forwards messages to my inbox without putting the address in the page
+const FORM_KEY = "PASTE-WEB3FORMS-KEY-HERE";
 
 const TEXT = {
   en: {
@@ -16,6 +19,12 @@ const TEXT = {
     cite: "Cite",
     fields: { type: "Type", lang: "Language", runs: "Runs on", year: "Year" },
     footer: "Made by hand, no trackers.",
+    contactTitle: "Write to me",
+    contactNote: "Questions about a tool, a paper or a collaboration. It lands straight in my inbox.",
+    to: "To", from: "From", subject: "Subject",
+    fromPh: "your@email.com", subjectPh: "What's it about?", bodyPh: "Dear Albert,",
+    send: "Send", sending: "Sending…", sent: "Sent. I'll get back to you soon.",
+    sendFail: "Something went wrong and it wasn't sent. Try again in a while, or reach me on Bluesky.",
   },
   ca: {
     bio: "La meva recerca gira sobretot al voltant de la dentició: la seva morfologia i com es desgasta. Què ens explica dels humans i altres primats del passat? També creo eines de codi obert per fer aquesta feina, perquè qualsevol la pugui repetir. Crec en la ciència oberta.",
@@ -31,6 +40,12 @@ const TEXT = {
     cite: "Citar",
     fields: { type: "Tipus", lang: "Llenguatge", runs: "Funciona a", year: "Any" },
     footer: "Fet a mà, sense rastrejadors.",
+    contactTitle: "Escriu-me",
+    contactNote: "Dubtes sobre una eina, un article o una col·laboració. M'arriba directament al correu.",
+    to: "Per a", from: "De", subject: "Assumpte",
+    fromPh: "el-teu@correu.com", subjectPh: "De què es tracta?", bodyPh: "Benvolgut Albert,",
+    send: "Enviar", sending: "Enviant…", sent: "Enviat. Et respondré aviat.",
+    sendFail: "Alguna cosa ha fallat i no s'ha enviat. Torna-ho a provar d'aquí a una estona o escriu-me a Bluesky.",
   },
 };
 
@@ -163,7 +178,7 @@ function parseWorks(data) {
         journal: s["journal-title"]?.value || "",
         year: s["publication-date"]?.year?.value || (s.type === "dissertation-thesis" ? THESIS_YEAR : ""),
         type: s.type,
-        url: doi ? `https://doi.org/${doi}` : s.url?.value || "",
+        url: doi ? `https://doi.org/${doi}` : s.url?.value || (s.type === "dissertation-thesis" ? THESIS_URL : ""),
       };
     })
     .sort((a, b) => (b.year || "0").localeCompare(a.year || "0"));
@@ -211,6 +226,7 @@ function setLang(next) {
   document.documentElement.lang = lang;
   try { localStorage.setItem("lang", lang); } catch (_) {}
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = TEXT[lang][n.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = TEXT[lang][n.dataset.i18nPh]; });
   document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = TEXT[lang][n.dataset.i18nHtml]; }); // own static strings only
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   renderTools();
@@ -224,3 +240,42 @@ let saved = null;
 try { saved = localStorage.getItem("lang"); } catch (_) {}
 setLang(saved || "en");
 loadPubs();
+
+// contact letter (hidden until the form key is set)
+if (FORM_KEY.startsWith("PASTE")) document.getElementById("contact").hidden = true;
+const form = document.getElementById("letter");
+const status = document.getElementById("letter-status");
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const t = TEXT[lang];
+  const btn = form.querySelector("button[type=submit]");
+  const data = Object.fromEntries(new FormData(form));
+  if (data.botcheck) return; // honeypot
+  btn.disabled = true;
+  btn.textContent = t.sending;
+  status.textContent = "";
+  try {
+    const r = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        access_key: FORM_KEY,
+        email: data.email,
+        replyto: data.email,
+        subject: `[web] ${data.subject || "(no subject)"}`,
+        message: data.message,
+        from_name: "dyoweroig.github.io",
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.success) throw new Error(j.message || r.status);
+    form.reset();
+    form.classList.add("sent");
+    status.textContent = t.sent;
+  } catch (_) {
+    status.textContent = t.sendFail;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t.send;
+  }
+});
