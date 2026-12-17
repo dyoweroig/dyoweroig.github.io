@@ -65,8 +65,36 @@ const TEXT = {
   },
 };
 
-// Hand-written labels. Software that is on ORCID but not here gets an automatic one (see findNewTools).
+// Hand-written labels, oldest first (by creation date of the GitHub repo). Software that is on ORCID but not here gets an automatic one (see findNewTools).
 const TOOLS = [
+  {
+    name: "PolyTrim",
+    repo: "PolyTrim",
+    doi: "10.5281/zenodo.18802322",
+    tint: "var(--sky)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "3D Slicer module", ca: "Mòdul de 3D Slicer" },
+    runs: { en: "3D Slicer 5.x", ca: "3D Slicer 5.x" },
+    blurb: {
+      en: "A 3D Slicer module that brings every mesh in a folder down to the same polygon count.",
+      ca: "Mòdul de 3D Slicer que deixa totes les malles d'una carpeta amb el mateix nombre de polígons.",
+    },
+  },
+  {
+    name: "AutoPlaneCut",
+    repo: "AutoPlaneCut",
+    doi: "10.5281/zenodo.18937287",
+    tint: "var(--lilac)",
+    lang: "Python",
+    year: "2026",
+    type: { en: "Batch script", ca: "Script per lots" },
+    runs: { en: "Python", ca: "Python" },
+    blurb: {
+      en: "Finds the occlusal plane and crops a whole folder of tooth meshes in one go.",
+      ca: "Troba el pla oclusal i retalla de cop totes les malles de dents d'una carpeta.",
+    },
+  },
   {
     name: "DAMOS",
     repo: "DAMOS",
@@ -107,34 +135,6 @@ const TOOLS = [
     blurb: {
       en: "Record bones and teeth one row at a time and get an Excel sheet out of it. Your team can sync through its own server if you want.",
       ca: "Registres ossos i dents, una fila per element, i en surt un full d'Excel. Si vols, l'equip pot sincronitzar-se amb el seu propi servidor.",
-    },
-  },
-  {
-    name: "AutoPlaneCut",
-    repo: "AutoPlaneCut",
-    doi: "10.5281/zenodo.18937287",
-    tint: "var(--lilac)",
-    lang: "Python",
-    year: "2026",
-    type: { en: "Batch script", ca: "Script per lots" },
-    runs: { en: "Python", ca: "Python" },
-    blurb: {
-      en: "Finds the occlusal plane and crops a whole folder of tooth meshes in one go.",
-      ca: "Troba el pla oclusal i retalla de cop totes les malles de dents d'una carpeta.",
-    },
-  },
-  {
-    name: "PolyTrim",
-    repo: "PolyTrim",
-    doi: "10.5281/zenodo.18802322",
-    tint: "var(--sky)",
-    lang: "Python",
-    year: "2026",
-    type: { en: "3D Slicer module", ca: "Mòdul de 3D Slicer" },
-    runs: { en: "3D Slicer 5.x", ca: "3D Slicer 5.x" },
-    blurb: {
-      en: "A 3D Slicer module that brings every mesh in a folder down to the same polygon count.",
-      ca: "Mòdul de 3D Slicer que deixa totes les malles d'una carpeta amb el mateix nombre de polígons.",
     },
   },
   {
@@ -278,8 +278,10 @@ async function findNewTools(data) {
     const r = await fetch(`https://api.github.com/users/${GITHUB}/repos?per_page=100`);
     if (r.ok) repos = await r.json();
   } catch (_) { /* the label still works without GitHub */ }
-  return found.reverse().map((x, i) => {
-    const repo = repos.find((r) => squash(r.name) === squash(x.name));
+  const repoOf = (x) => repos.find((r) => squash(r.name) === squash(x.name));
+  const born = (x) => repoOf(x)?.created_at || "9999"; // no repo: goes last
+  return found.reverse().sort((a, b) => born(a).localeCompare(born(b))).map((x, i) => {
+    const repo = repoOf(x);
     const about = repo?.description || "";
     return {
       ...x,
