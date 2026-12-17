@@ -1,4 +1,5 @@
 const ORCID = "0000-0002-2710-0816";
+const GITHUB = "dyoweroig";
 const THESIS_YEAR = "2025"; // ORCID entry has no date
 const THESIS_URL = "https://www.tdx.cat/handle/10803/694636"; // nor a link
 const THESIS_SCHOOL = "Universitat Autònoma de Barcelona";
@@ -64,6 +65,7 @@ const TEXT = {
   },
 };
 
+// Hand-written labels. Software that is on ORCID but not here gets an automatic one (see findNewTools).
 const TOOLS = [
   {
     name: "DAMOS",
@@ -136,22 +138,24 @@ const TOOLS = [
     },
   },
   {
-    name: "ASUDAS Recorder",
-    wip: true,
-    tint: "var(--line)",
-    lang: "Python",
-    year: "2027",
-    type: { en: "Desktop app", ca: "App d'escriptori" },
-    runs: { en: "Windows", ca: "Windows" },
+    name: "Dental Trait Recorder",
+    repo: "DentalTraitRecorder",
+    doi: "10.5281/zenodo.25219451",
+    tint: "var(--peach)",
+    lang: "Dart",
+    year: "2026",
+    type: { en: "Desktop & mobile app", ca: "App d'escriptori i mòbil" },
+    runs: { en: "Windows · Android", ca: "Windows · Android" },
     blurb: {
-      en: "Score ASUDAS dental traits tooth by tooth, with the reference plaques at hand.",
-      ca: "Puntua els trets dentals ASUDAS dent per dent, amb les plaques de referència a mà.",
+      en: "Score dental morphology with ASUDAS. Pick a tooth, tap the drawing that matches each trait and get an Excel file ready to analyse.",
+      ca: "Registra la morfologia dental amb l'ASUDAS. Tries una dent, toques el dibuix que correspon a cada tret i en surt un Excel a punt per analitzar.",
     },
   },
 ];
 
 let lang = "en";
 let pubs = null; // null = loading, [] = failed/empty
+let newTools = []; // filled from ORCID + GitHub
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -178,20 +182,36 @@ function inked(text) {
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+// Keep each word's letters together, so titles only break between words.
+function inkedWords(text) {
+  const letters = inked(text);
+  const nodes = [];
+  let word = null;
+  for (const l of letters) {
+    if (l.textContent === " ") { nodes.push(" "); word = null; continue; }
+    if (!word) nodes.push(word = el("span", { class: "word" }));
+    word.append(l);
+  }
+  return { nodes, letters: letters.filter((l) => l.textContent !== " ") };
+}
+
 function typewriterTitle(text, live) {
-  const typed = el("span", { class: "typed", "aria-hidden": "true" }, ...inked(text));
+  const typed = el("span", { class: "typed", "aria-hidden": "true" }, ...inkedWords(text).nodes);
   const h = el("h3", { "aria-label": text }, el("span", { class: "ghost", "aria-hidden": "true" }, text), typed);
   if (!live) return h;
   let timer = null;
   const play = () => {
     if (calm.matches || timer) return;
-    const letters = inked(text);
+    const { nodes, letters } = inkedWords(text);
     const caret = el("span", { class: "caret" });
-    typed.replaceChildren(caret);
+    letters.forEach((l) => { l.style.visibility = "hidden"; });
+    typed.replaceChildren(...nodes);
+    letters[0].before(caret);
     let i = 0;
     const strike = () => {
       if (i < letters.length) {
-        caret.before(letters[i++]);
+        letters[i].style.visibility = "";
+        letters[i++].after(caret);
         timer = setTimeout(strike, 45 + Math.random() * 70); // uneven, like a hand on the keys
       } else {
         timer = setTimeout(() => { caret.remove(); timer = null; }, 900);
@@ -208,14 +228,14 @@ function renderTools() {
   const t = TEXT[lang];
   const drawer = document.getElementById("drawer");
   drawer.replaceChildren(
-    ...TOOLS.map((tool, i) => {
+    ...[...TOOLS, ...newTools].map((tool, i) => {
       const dl = el("dl");
       for (const [key, val] of [
         ["type", tool.type[lang]],
         ["lang", tool.lang],
         ["runs", tool.runs[lang]],
         ["year", tool.year],
-      ]) dl.append(el("dt", {}, t.fields[key]), el("dd", {}, val));
+      ]) if (val) dl.append(el("dt", {}, t.fields[key]), el("dd", {}, val));
       return el("article", { class: tool.wip ? "label wip" : "label", style: `--tint:${tool.tint}` },
         el("span", { class: "hole", "aria-hidden": "true" }),
         tool.wip ? el("span", { class: "wip-stamp" }, t.wip) : null,
@@ -224,7 +244,7 @@ function renderTools() {
         el("p", {}, tool.blurb[lang]),
         dl,
         tool.wip ? null : el("div", { class: "actions" },
-          el("a", { href: `https://github.com/dyoweroig/${tool.repo}` }, `${t.repo} →`),
+          tool.repo ? el("a", { href: `https://github.com/${GITHUB}/${tool.repo}` }, `${t.repo} →`) : null,
           el("a", { href: `https://doi.org/${tool.doi}` }, `${t.zenodo} →`),
           citeButton({ doi: tool.doi, title: tool.name }),
         ),
@@ -233,7 +253,47 @@ function renderTools() {
   );
 }
 
-// ORCID works -> papers only (software is already in "Tools")
+// ORCID software without a hand-written label -> automatic label.
+// Name, year and DOI come from ORCID; description and language from the matching GitHub repo.
+const TINTS = ["--sage", "--blush", "--butter", "--lilac", "--sky", "--peach"];
+const squash = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+async function findNewTools(data) {
+  const known = new Set(TOOLS.map((x) => x.doi.toLowerCase()));
+  const names = TOOLS.map((x) => squash(x.name));
+  const found = (data.group || [])
+    .map((g) => g["work-summary"][0])
+    .filter((s) => s.type === "software")
+    .map((s) => {
+      const ids = s["external-ids"]?.["external-id"] || [];
+      const doi = (ids.find((x) => x["external-id-type"] === "doi")?.["external-id-value"] || "").toLowerCase();
+      const name = (s.title?.title?.value || "").split(":")[0].replace(/\s*\(?\b(version|v)\s*\.?\d[\d.]*\)?/i, "").trim();
+      return { doi, name, year: s["publication-date"]?.year?.value || "" };
+    })
+    // same DOI, or a new version of a tool that already has its label
+    .filter((x) => x.doi && x.name && !known.has(x.doi) && !names.includes(squash(x.name)));
+  if (!found.length) return [];
+  let repos = [];
+  try {
+    const r = await fetch(`https://api.github.com/users/${GITHUB}/repos?per_page=100`);
+    if (r.ok) repos = await r.json();
+  } catch (_) { /* the label still works without GitHub */ }
+  return found.reverse().map((x, i) => {
+    const repo = repos.find((r) => squash(r.name) === squash(x.name));
+    const about = repo?.description || "";
+    return {
+      ...x,
+      repo: repo?.name,
+      lang: repo?.language || "",
+      tint: `var(${TINTS[(TOOLS.length + i) % TINTS.length]})`,
+      type: { en: "Software", ca: "Programari" },
+      runs: { en: "", ca: "" },
+      blurb: { en: about, ca: about },
+    };
+  });
+}
+
+// ORCID works -> papers only (software goes to "Tools")
 const KEEP = new Set(["journal-article", "dissertation-thesis", "book", "book-chapter", "conference-paper", "preprint", "review"]);
 
 function parseWorks(data) {
@@ -264,8 +324,16 @@ async function loadPubs() {
     try {
       const r = await fetch(url, opts);
       if (!r.ok) continue;
-      pubs = parseWorks(await r.json());
-      if (pubs.length) break;
+      const data = await r.json();
+      pubs = parseWorks(data);
+      if (!pubs.length) continue;
+      findNewTools(data).then((list) => {
+        if (!list.length) return;
+        newTools = list;
+        renderTools();
+        if (location.hash) goTo(location.hash, false);
+      }).catch(() => {});
+      break;
     } catch (_) { /* try next */ }
   }
   if (!pubs) pubs = [];

@@ -10,6 +10,7 @@
   --butter: #efe2b3;
   --lilac: #d8d0e6;
   --sky: #cadbe3;
+  --peach: #f0d3b4;
   --serif: "Fraunces", Georgia, serif;
   --sans: "Inter", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -147,12 +148,12 @@ h2 {
 .label h3 { position: relative; font: 700 24px/1.2 var(--type); letter-spacing: -.01em; margin: 0 0 10px; }
 .label h3 .ghost { visibility: hidden; }
 .label h3 .typed { position: absolute; inset: 0; }
-.label h3 .typed span { display: inline-block; white-space: pre; }
+.label h3 .typed span { display: inline-block; white-space: nowrap; }
 .label h3 .caret {
   display: inline-block;
   width: .55em;
   height: .12em;
-  margin-left: 1px;
+  margin: 0 -.55em 0 0; /* takes no room, so letters do not shift */
   background: var(--accent);
   vertical-align: baseline;
   animation: blink .8s steps(1) infinite;
@@ -170,7 +171,8 @@ h2 {
 }
 .label dt { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .label dd { margin: 0; }
-.label .actions { display: flex; gap: 18px; font: 700 13px var(--type); }
+.label .actions { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 700 13px var(--type); }
+.label .actions > * { white-space: nowrap; }
 
 /* work in progress label */
 .label.wip > :not(.wip-stamp):not(.hole) { filter: blur(3px); opacity: .7; user-select: none; }
