@@ -9,7 +9,7 @@ const FORM_KEY = "5ed3c825-fcf5-4d3d-a3f7-8f273c7f1b82";
 const TEXT = {
   en: {
     bio: "My research is mostly about the dentition: its morphology and how it wears down. What does it tell us about humans and other primates in the past? I also build open-source tools for this work, so anyone can repeat it. I'm a firm believer in open science.",
-    now: "Postdoc at Jilin University (吉林大学) · Changchun, China",
+    now: "Postdoctoral researcher at Jilin University (吉林大学) · Changchun, China",
     toolsTitle: "Tools",
     toolsNote: 'Free and open source, and all of them are still in active development. If you find a bug, open an issue on GitHub or <a href="#contact">get in touch</a>.',
     papersTitle: "Papers",
@@ -37,7 +37,7 @@ const TEXT = {
   },
   ca: {
     bio: "La meva recerca gira sobretot al voltant de la dentició: la seva morfologia i com es desgasta. Què ens explica dels humans i altres primats del passat? També creo eines de codi obert per fer aquesta feina, perquè qualsevol la pugui repetir. Crec en la ciència oberta.",
-    now: "Postdoc a la Universitat de Jilin (吉林大学) · Changchun, Xina",
+    now: "Investigador postdoctoral a la Universitat de Jilin (吉林大学) · Changchun, Xina",
     toolsTitle: "Eines",
     toolsNote: 'Gratuïtes, de codi obert i totes en desenvolupament continu. Si hi trobes algun bug, obre un issue a GitHub o <a href="#contact">no dubtis a escriure\'m</a>.',
     papersTitle: "Publicacions",
