@@ -449,13 +449,23 @@ async function getCitation(work, style) {
   if (work.thesis) return thesisCitation(style, work.title);
   const key = `${work.doi}|${style}`;
   if (citeCache.has(key)) return citeCache.get(key);
-  const url = style === "bibtex"
-    ? `https://doi.org/${work.doi}`
-    : `https://citation.doi.org/format?doi=${encodeURIComponent(work.doi)}&style=${style}&lang=en-US`;
-  const r = await fetch(url, style === "bibtex" ? { headers: { Accept: "application/x-bibtex" } } : {});
+  const url = `https://citation.doi.org/format?doi=${encodeURIComponent(work.doi)}&style=${style}&lang=en-US`;
+  const ask = () => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000); // don't leave people staring at "Formatting…"
+    return fetch(url, { signal: stop.signal }).finally(() => clearTimeout(timer));
+  };
+  let r = await ask().catch(() => null);
+  if (!r?.ok) r = await ask(); // the service hiccups now and then: one retry
   if (!r.ok) throw new Error(r.status);
   let text = (await r.text()).trim();
-  if (style === "bibtex") text = text.replace(/,\s*(?=\w+\s*=)/g, ",\n  ").replace(/\s*}\s*$/, "\n}");
+  if (style === "bibtex") {
+    text = text
+      .replace(/^(@\w+\{)([^,]+)/, (_, a, key) => a + key.normalize("NFD").replace(/[^\w:-]/g, "")) // keys can't have spaces or accents
+      .replace(/,\s*(?=\w+\s*=)/g, ",\n  ")
+      .replace(/^\s*abstractNote=\{[\s\S]*?\},\n(?=\s*\w+\s*=)/m, "") // nobody wants the abstract in there
+      .replace(/\s*}\s*$/, "\n}");
+  }
   citeCache.set(key, text);
   return text;
 }
